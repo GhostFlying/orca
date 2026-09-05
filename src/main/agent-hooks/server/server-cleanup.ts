@@ -16,6 +16,7 @@ import { worktreeIdsEqual } from '../../../shared/worktree/id'
 import { isLocalHookConnectionId } from '../../../shared/agent-hook-listener/transport/wsl-hook-relay-contract'
 import { discardCodexPaneOwner } from '../../../shared/agent-hook-listener/providers/codex/codex-pane-transcript-retirement'
 import type { EnrichedAgentHookEventPayload } from './server-types'
+import { isCodexCompatibleAgentType } from '../../../shared/agent-hook-listener/providers/codex/codex-state'
 
 import { endedPresenceOf } from './agent-exit-evidence'
 
@@ -269,8 +270,8 @@ export abstract class AgentHookServerCleanup extends AgentHookServerPaneSleep {
       if (deleted) {
         statusChanged = true
         this.commitStatusRowMutation(deleted, undefined)
-        if (deleted.payload.agentType === 'codex') {
-          discardCodexPaneOwner(this.state, paneKey)
+        if (isCodexCompatibleAgentType(deleted.payload.agentType)) {
+          discardCodexPaneOwner(this.state, paneKey, deleted.payload.agentType)
         } else if (deleted.payload.agentType === 'claude') {
           this.state.claudeSubagentRosterByPaneKey.delete(paneKey)
           this.state.claudeLeadStateByPaneKey.delete(paneKey)

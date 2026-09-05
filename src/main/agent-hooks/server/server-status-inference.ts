@@ -2,6 +2,10 @@ import { AgentHookServerQuestionAnswered } from './server-question-answered'
 import type { RemoteAgentInterruptDispatch } from '../../../shared/agent-hook-listener/transport/agent-hook-interrupt-reconciliation'
 import { markClaudeLeadTurnDone } from '../../../shared/agent-hook-listener/providers/claude/lifecycle/claude-roster-state'
 import {
+  isCodexCompatibleAgentType,
+  markCodexLeadTurnInterrupted
+} from '../../../shared/agent-hook-listener/providers/codex/codex-state'
+import {
   isAgentInterruptInputIntent,
   isNavigationEscapeIntent,
   requiresDoubleEscapeInterrupt,
@@ -133,9 +137,17 @@ export abstract class AgentHookServerStatusInference extends AgentHookServerQues
       (agentType === 'claude' &&
         (this.state.claudeRunningNonAgentTasksByPaneKey.has(existing.paneKey) ||
           this.state.claudeActiveSessionCronPaneKeys.has(existing.paneKey)))
-    // Ctrl+C at an idle main prompt cannot cancel child work; older peers use the child-evidence guard.
-    if (payload.mainAgent ? payload.mainAgent.state !== 'working' : childWorkEvidenced) {
+    // An idle root cannot cancel child work; Codex-compatible aggregates must also keep live children.
+    if (
+      payload.mainAgent
+        ? payload.mainAgent.state !== 'working' ||
+          (isCodexCompatibleAgentType(agentType) && childWorkEvidenced)
+        : childWorkEvidenced
+    ) {
       return false
+    }
+    if (isCodexCompatibleAgentType(agentType)) {
+      markCodexLeadTurnInterrupted(this.state, existing.paneKey, agentType)
     }
     const inferred = this.settleTurnWithoutStop(existing, 'cancellation')
     if (!inferred) {
