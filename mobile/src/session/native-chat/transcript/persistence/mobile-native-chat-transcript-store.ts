@@ -42,9 +42,19 @@ export function terminalChatTranscriptIdentity(
   sourceIdentity: string,
   agent: string | null,
   sessionId: string | null,
-  transcriptPath: string | null
+  transcriptPath: string | null,
+  terminal?: string | null,
+  worktree?: string | null
 ): string {
-  return encodeNativeChatTranscriptIdentity([sourceIdentity, agent, sessionId, transcriptPath])
+  return encodeNativeChatTranscriptIdentity([
+    sourceIdentity,
+    agent,
+    sessionId,
+    transcriptPath,
+    ...(terminal !== undefined || worktree !== undefined
+      ? [terminal ?? null, worktree ?? null]
+      : [])
+  ])
 }
 
 export function structuredChatTranscriptIdentity(
