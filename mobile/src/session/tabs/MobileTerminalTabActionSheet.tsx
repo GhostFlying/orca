@@ -47,7 +47,10 @@ export function MobileTerminalTabActionSheet({
         target: actionTarget,
         tabs: terminalTabs,
         isTabChatView: controller.nativeChatController.isTabChatView,
-        nativeChatTranscriptIsLocalReadable: controller.nativeChatTranscriptIsLocalReadable,
+        nativeChatCapabilities: {
+          nativeChatTranscriptIsLocalReadable: controller.nativeChatTranscriptIsLocalReadable,
+          traexChatSupported: controller.traexChatSupported
+        },
         onDismiss: () => setActionTarget(null),
         onToggleChat: controller.toggleTabChatView,
         chatContinuationActions,
