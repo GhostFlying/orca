@@ -114,6 +114,7 @@ export function normalizeProviderEvent(input: {
       )
       break
     case 'trae':
+    case 'traex':
       payload = normalizeCodexEvent(
         state,
         eventName,
@@ -121,7 +122,7 @@ export function normalizeProviderEvent(input: {
         paneKey,
         hookPayload,
         input.eventName,
-        'trae'
+        source
       )
       break
     case 'antigravity':

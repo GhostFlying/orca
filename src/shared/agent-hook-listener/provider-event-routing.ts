@@ -46,6 +46,7 @@ export function isNewTurnEvent(source: AgentHookSource, eventName: unknown): boo
       return eventName === 'SessionStart' || eventName === 'UserPromptSubmit'
     case 'codex':
     case 'trae':
+    case 'traex':
       return eventName === 'SessionStart' || eventName === 'UserPromptSubmit'
     case 'antigravity':
       return eventName === 'PreInvocation'
@@ -106,6 +107,7 @@ export function isTurnEndEvent(source: AgentHookSource, eventName: unknown): boo
     case 'zcode':
     case 'codex':
     case 'trae':
+    case 'traex':
     case 'antigravity':
     case 'droid':
     case 'devin':
@@ -227,6 +229,7 @@ export function extractToolFields(
       return extractClaudeToolFields(eventName, hookPayload)
     case 'codex':
     case 'trae':
+    case 'traex':
       return extractCodexToolFields(eventName, hookPayload)
     case 'antigravity':
       return extractAntigravityToolFields(eventName, hookPayload)
