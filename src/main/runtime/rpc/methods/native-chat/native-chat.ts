@@ -5,6 +5,7 @@ import type {
   NativeChatTranscriptPage
 } from '../../../../../shared/native-chat/transcript/streaming/native-chat-transcript-frames'
 import { resolveNativeChatTranscriptAgent } from '../../../../../shared/native-chat/native-chat-agent-support'
+import type { z } from 'zod'
 import { subscribeNativeChatTranscript } from '../../../../native-chat/transcript-watch'
 import { readNativeChatTranscriptTail } from '../../../../native-chat/transcript-tail-reader'
 import type {
@@ -12,7 +13,7 @@ import type {
   SubscribeNativeChatTranscriptArgs
 } from '../../../../native-chat/transcript-watching/transcript-watch-contract'
 import { nativeChatTranscriptPathOnExecutionHost } from '../../../../native-chat/transcript-filesystem/ssh-transcript-path'
-import { defineMethod, defineStreamingMethod, type RpcContext } from '../../core'
+import { defineMethod, defineStreamingMethod, InvalidArgumentError, type RpcContext } from '../../core'
 import { sanitizeNativeChatRpcBlock } from './native-chat-rpc-block-sanitize'
 import {
   boundNativeChatRpcPageByBytes,
@@ -71,6 +72,49 @@ function pageForClient(
     : { messages: sanitized, hasMore, beforeOffset }
 }
 
+function resolveTraexSessionAccess(
+  params: z.infer<typeof NativeChatSession>,
+  runtime: RpcContext['runtime']
+): { transcriptPath?: string; connectionId: string | null } | null {
+  if (params.agent !== 'traex') {
+    return null
+  }
+  if (!params.terminal || !params.worktree) {
+    throw new InvalidArgumentError('TraeX chat requires terminal context')
+  }
+  const access = runtime.resolveNativeChatTraexSession(
+    params.terminal,
+    params.worktree,
+    params.sessionId
+  )
+  if (!access) {
+    throw new InvalidArgumentError('TraeX session is not confirmed for this terminal')
+  }
+  return access
+}
+
+async function resolveNativeChatTranscriptPath(
+  params: z.infer<typeof NativeChatSession>,
+  runtime: RpcContext['runtime'],
+  signal?: AbortSignal
+): Promise<{ transcriptPath?: string; unavailable?: true }> {
+  signal?.throwIfAborted()
+  const traexAccess = resolveTraexSessionAccess(params, runtime)
+  if (!traexAccess) {
+    return {
+      transcriptPath: nativeChatTranscriptPathOnExecutionHost(
+        runtime.getAgentProviderSessionRows(),
+        params.sessionId,
+        params.transcriptPath
+      )
+    }
+  }
+  if (!traexAccess.connectionId) {
+    return { transcriptPath: traexAccess.transcriptPath }
+  }
+  return { unavailable: true }
+}
+
 /** Where the first page starts for a client holding `resumeAfter`; its offset and timestamp catch a rewritten file. */
 function resumeIndex(
   messages: readonly NativeChatMessage[],
@@ -96,15 +140,15 @@ export const NATIVE_CHAT_METHODS = [
     params: NativeChatSession,
     handler: async (params, { runtime, clientKind, signal }) => {
       const limit = params.limit ?? MOBILE_NATIVE_CHAT_DEFAULT_WINDOW
+      const transcript = await resolveNativeChatTranscriptPath(params, runtime, signal)
+      if (transcript.unavailable) {
+        return { error: 'Transcript unavailable', notFound: true }
+      }
       const result = await readNativeChatTranscriptTail(
         {
           agent: params.agent,
           sessionId: params.sessionId,
-          transcriptPath: nativeChatTranscriptPathOnExecutionHost(
-            runtime.getAgentProviderSessionRows(),
-            params.sessionId,
-            params.transcriptPath
-          ),
+          transcriptPath: transcript.transcriptPath,
           limit,
           beforeOffset: params.beforeOffset,
           sourceOrder: params.capabilities?.transcriptSourceOrder === 1
@@ -146,6 +190,11 @@ export const NATIVE_CHAT_METHODS = [
       const cleanupToken = params.subscriptionId ?? `${params.agent}:${params.sessionId}`
       const subscriptionId = `nativeChat:${connectionId ?? 'local'}:${cleanupToken}`
       const limit = params.limit ?? MOBILE_NATIVE_CHAT_DEFAULT_WINDOW
+      const transcript = await resolveNativeChatTranscriptPath(params, runtime, signal)
+      if (transcript.unavailable) {
+        emit({ type: 'snapshot', messages: [], hasMore: false, error: 'Transcript unavailable' })
+        return
+      }
       const cleanup = (): void => {
         if (closed) {
           return
@@ -171,11 +220,7 @@ export const NATIVE_CHAT_METHODS = [
       const subscribeArgs: SubscribeNativeChatTranscriptArgs = {
         agent: params.agent,
         sessionId: params.sessionId,
-        transcriptPath: nativeChatTranscriptPathOnExecutionHost(
-          runtime.getAgentProviderSessionRows(),
-          params.sessionId,
-          params.transcriptPath
-        ),
+        transcriptPath: transcript.transcriptPath,
         initialLimit: limit,
         sourceOrder: params.capabilities?.transcriptSourceOrder === 1,
         onInitialSnapshot: (messages, hasMore, beforeOffset, error, lifecycle) => {
