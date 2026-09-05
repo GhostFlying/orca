@@ -7,7 +7,10 @@ import {
   needsHookRootEvidence,
   readHookProcessVerdict
 } from '../../../shared/agent-hook-listener/presence/agent-hook-owner-presence'
-import { markCodexLeadTurnInterrupted } from '../../../shared/agent-hook-listener/providers/codex/codex-state'
+import {
+  isCodexCompatibleAgentType,
+  markCodexLeadTurnInterrupted
+} from '../../../shared/agent-hook-listener/providers/codex/codex-state'
 import { reconcileCodexStatusEvent } from '../../../shared/agent-hook-listener/providers/codex/codex-session-start'
 import {
   resolveAgentStatusIdentity,
@@ -227,10 +230,14 @@ export abstract class AgentHookServerStatusUpdate extends AgentHookServerStatusR
         setClaudeMainAgentTurnState(this.state, attachedPayload.paneKey, previous.payload.mainAgent)
       }
       if (
-        attachedPayload.payload.agentType === 'codex' &&
+        isCodexCompatibleAgentType(attachedPayload.payload.agentType) &&
         attachedPayload.payload.state === 'working'
       ) {
-        markCodexLeadTurnInterrupted(this.state, attachedPayload.paneKey)
+        markCodexLeadTurnInterrupted(
+          this.state,
+          attachedPayload.paneKey,
+          attachedPayload.payload.agentType
+        )
       }
       this.commitStatusRowMutation(rowBefore, previous)
       return previous

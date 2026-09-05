@@ -10,6 +10,7 @@ import { listWslDistrosAsync } from '../../main/wsl/discovery/distro-catalog'
 import { isGitBashAvailable } from '../../main/pty/shell-startup/git-bash'
 import { buildPosixCommandPathLookupScript } from '../../shared/shell/command-resolution/posix-command-path-lookup'
 import { runProcess } from '@orca/process-host'
+import { resolveRelayTraeHomes } from './preflight-trae-home-resolver'
 
 const execFileAsync = promisify(execFile)
 
@@ -49,6 +50,7 @@ export class PreflightHandler {
     this.dispatcher.onRequest('preflight.detectWindowsTerminalCapabilities', () =>
       this.detectWindowsTerminalCapabilities()
     )
+    this.dispatcher.onRequest('preflight.resolveTraeHomes', () => this.resolveTraeHomes())
   }
 
   // Why: client-supplied commands keep the relay independent of the agent catalog.
@@ -132,8 +134,11 @@ export class PreflightHandler {
     }
   }
 
-  // SSH exec lacks shell startup env; probe the configured shell so agent lookup matches interactive terminals.
-  // Native Windows OpenSSH has no POSIX shell; use where.exe there.
+  private async resolveTraeHomes(): Promise<{ traeHomeDir: string; traeCliHomeDir: string }> {
+    const shell =
+      pickTrustedPosixShell(process.env, resolveAccountLoginShell(process.platform)) ?? '/bin/sh'
+    return resolveRelayTraeHomes(shell, getShellCommandMode(shell))
+  }
 }
 
 async function probeCommandVersion(executablePath: string): Promise<string | null> {

@@ -45,6 +45,7 @@ export function isNewTurnEvent(source: AgentHookSource, eventName: unknown): boo
       // SessionStart clears idle-boundary caches; UserPromptSubmit opens the actual turn.
       return eventName === 'SessionStart' || eventName === 'UserPromptSubmit'
     case 'codex':
+    case 'trae':
       return eventName === 'SessionStart' || eventName === 'UserPromptSubmit'
     case 'antigravity':
       return eventName === 'PreInvocation'
@@ -104,6 +105,7 @@ export function isTurnEndEvent(source: AgentHookSource, eventName: unknown): boo
     case 'dsh':
     case 'zcode':
     case 'codex':
+    case 'trae':
     case 'antigravity':
     case 'droid':
     case 'devin':
@@ -224,6 +226,7 @@ export function extractToolFields(
     case 'zcode':
       return extractClaudeToolFields(eventName, hookPayload)
     case 'codex':
+    case 'trae':
       return extractCodexToolFields(eventName, hookPayload)
     case 'antigravity':
       return extractAntigravityToolFields(eventName, hookPayload)
