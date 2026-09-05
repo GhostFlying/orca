@@ -26,8 +26,8 @@ import type { CodexLeadTurnState } from '../../main-agent-turn-state'
 
 export type CodexCompatibleAgentType = 'codex' | 'trae' | 'traex'
 
-/** Pipeline agent type for hook sources: TraeX reports as `trae` at the hook boundary. */
-export type CodexHookAgentType = Extract<CodexCompatibleAgentType, 'codex' | 'trae'>
+/** Pipeline agent type for hook sources; TraeX shares the Codex pipeline with its own state key. */
+export type CodexHookAgentType = CodexCompatibleAgentType
 
 export function isCodexCompatibleAgentType(value: unknown): value is CodexCompatibleAgentType {
   return value === 'codex' || value === 'trae' || value === 'traex'
