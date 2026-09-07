@@ -17,6 +17,7 @@ import { isLocalHookConnectionId } from '../../../shared/agent-hook-listener/tra
 import { discardCodexPaneOwner } from '../../../shared/agent-hook-listener/providers/codex/codex-pane-transcript-retirement'
 import type { EnrichedAgentHookEventPayload } from './server-types'
 import { isCodexCompatibleAgentType } from '../../../shared/agent-hook-listener/providers/codex/codex-state'
+import { recordClearedStatusTiming } from './server-cleared-status-timing'
 
 import { endedPresenceOf } from './agent-exit-evidence'
 
@@ -270,6 +271,12 @@ export abstract class AgentHookServerCleanup extends AgentHookServerPaneSleep {
       if (deleted) {
         statusChanged = true
         this.commitStatusRowMutation(deleted, undefined)
+        recordClearedStatusTiming(
+          this.clearedStatusTimingByPaneKey,
+          paneKey,
+          deleted,
+          normalizedConnectionId
+        )
         if (isCodexCompatibleAgentType(deleted.payload.agentType)) {
           discardCodexPaneOwner(this.state, paneKey, deleted.payload.agentType)
         } else if (deleted.payload.agentType === 'claude') {
@@ -315,6 +322,7 @@ export abstract class AgentHookServerCleanup extends AgentHookServerPaneSleep {
     if (!options?.preserveAuthority) {
       this.hydratedLaunchTokenHashByPaneKey.delete(resolvedPaneKey)
       this.persistedAuthorityCommitmentsByPaneKey.delete(resolvedPaneKey)
+      this.clearedStatusTimingByPaneKey.delete(resolvedPaneKey)
     }
     this.clearAssistantMessageRetry(resolvedPaneKey)
     this.clearTranscriptPoll(resolvedPaneKey)
