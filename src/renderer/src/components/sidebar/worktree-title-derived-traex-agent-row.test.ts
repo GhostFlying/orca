@@ -34,7 +34,6 @@ describe('TraeX title-derived agent rows', () => {
     const rows = buildWorktreeAgentRows({
       tabs: [makeTab()],
       entries: [],
-      retained: [],
       runtimePaneTitlesByTabId: { 'tab-1': { 1: '⠋ traex' } },
       ptyIdsByTabId: { 'tab-1': ['pty-trae'] },
       terminalLayoutsByTabId: { 'tab-1': makeLayout() },
