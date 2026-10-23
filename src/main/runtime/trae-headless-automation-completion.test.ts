@@ -2,8 +2,8 @@ import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { AutomationService } from '../automations/service'
-import { createRuntimeAutomationRunTerminalObserver } from '../automations/runtime-terminal-run-observer'
+import { AutomationService } from '../automations/automation-service'
+import { createRuntimeAutomationRunTerminalObserver } from '../automations/observation/runtime-terminal-run-observer'
 import {
   closeTestStores,
   createStore,
@@ -107,14 +107,19 @@ describe('Trae automation completion without a renderer', () => {
       dtstart: Date.now()
     })
     service = new AutomationService(store, {
-      headlessDispatcher: async () => ({
-        workspaceId: WORKSPACE_ID,
-        terminalSessionId: TAB_ID,
-        terminalPaneKey: PANE_KEY,
-        terminalPtyId: PTY_ID
-      }),
+      terminalLauncher: {
+        launch: async () => ({
+          workspaceId: WORKSPACE_ID,
+          terminalSessionId: TAB_ID,
+          terminalPaneKey: PANE_KEY,
+          terminalPtyId: PTY_ID
+        }),
+        available: () => true
+      },
       terminalObserver: createRuntimeAutomationRunTerminalObserver(runtime, {
         getAgentStatusRowsForPane: (paneKey) => runtime.getAgentStatusRowsForPane(paneKey),
+        getAcceptedReply: () => undefined,
+        subscribeStatusChanges: () => () => {},
         agentCommandsForRun: () => ['traecli']
       })
     })

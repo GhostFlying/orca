@@ -58,7 +58,9 @@ export abstract class OrcaRuntimeWithApplyTrackedPtyTitle extends OrcaRuntimeWit
   /** The PTY's agent status under this title: the program's own OSC 7501 activity while it
    *  reports one, else what the title glyph says. */
   protected classifyPtyTitleStatus(ptyId: string, rawTitle: string): AgentStatus | null {
-    const agent = this.getPaneTerminalAgent(ptyId)
+    const observed = this.getPaneTerminalAgent(ptyId)
+    // TraeX runs the Trae UI, so its title glyphs read as Trae.
+    const agent = observed === 'traex' ? 'trae' : observed
     return (
       this.ptyTitleTrackersByPtyId.get(ptyId)?.programActivity ??
       hermesNativeTitleStatus(rawTitle, agent) ??
