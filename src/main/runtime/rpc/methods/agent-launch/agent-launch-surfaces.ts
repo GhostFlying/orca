@@ -202,7 +202,8 @@ export function agentLaunchSurfaceFactory(
       freshLaunch,
       terminalCreation,
       prompt,
-      signal
+      signal,
+      onDiagnostic
     }) => {
       const { runtime } = context
       const launchStarting = freshLaunch || runtime.isTerminalLaunchStarting(handle, agent)
@@ -221,6 +222,7 @@ export function agentLaunchSurfaceFactory(
         freshLaunch,
         terminalCreation,
         text: prompt.text,
+        onDiagnostic,
         ...(signal ? { signal } : {})
       })
     }
