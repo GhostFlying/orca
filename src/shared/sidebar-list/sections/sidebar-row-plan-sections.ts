@@ -21,6 +21,11 @@ import type { ProjectGroupingIndex } from './project-section-grouping'
 import { orderMainWorktreeFirst } from './section-order'
 import type { OrderedGroupEntry, WorktreeGroupEntry } from './worktree-group-entry'
 import { buildOrderedGroups } from './worktree-grouping'
+import {
+  isTendWorkspaceComment,
+  isTendWorkspaceGroupKey,
+  TEND_WORKSPACE_GROUP_KEY
+} from '../../tend-workspace-comment'
 
 export type SidebarOccurrenceSection = WorktreeOccurrenceSection<Worktree> & {
   group: WorktreeGroupEntry
@@ -46,6 +51,7 @@ export function buildSidebarOccurrenceSections(args: {
   projectOrderBy: ProjectOrderBy
   renderableFolderWorkspaces: readonly RenderableFolderWorkspace[]
   projectGroupPaths: ReturnType<typeof getProjectGroupOccurrencePaths>
+  tendGroups: readonly OrderedGroupEntry[]
 }): SidebarOccurrenceSection[] {
   const {
     groupBy,
@@ -66,14 +72,19 @@ export function buildSidebarOccurrenceSections(args: {
     repoOrder,
     projectOrderBy,
     renderableFolderWorkspaces,
-    projectGroupPaths
+    projectGroupPaths,
+    tendGroups
   } = args
   const folderBound =
     groupBy === 'repo'
       ? folders.boundRowsByGroupId(natural, displayRootByIdentity, lineageChildren)
       : null
   // Rows under a folder still count in their own projects; only their display moves.
-  const naturalWorktrees = folders.projectRows(natural, groupBy === 'repo')
+  const projectRows = folders.projectRows(natural, groupBy === 'repo')
+  const naturalWorktrees =
+    tendGroups.length === 0
+      ? projectRows
+      : projectRows.filter((worktree) => !isTendWorkspaceComment(worktree.comment))
   const groups: OrderedGroupEntry[] =
     groupBy === 'none'
       ? [[ALL_GROUP_KEY, { label: '', items: naturalWorktrees, repoIds: new Set() }]]
@@ -96,12 +107,14 @@ export function buildSidebarOccurrenceSections(args: {
   if (pinned.length > 0) {
     groups.unshift([PINNED_GROUP_KEY, { label: '', items: [...pinned], repoIds: new Set() }])
   }
+  groups.push(...tendGroups)
   const boundSet = folderBound && folderBound.bound.size > 0 ? folderBound.bound : null
   const sections: SidebarOccurrenceSection[] = []
   for (let i = 0; i < groups.length; i += 1) {
     const [key, group] = groups[i]
-    const revealPath =
-      groupBy === 'repo' && key !== PINNED_GROUP_KEY && group.repo?.projectGroupId
+    const revealPath = isTendWorkspaceGroupKey(key)
+      ? { key: TEND_WORKSPACE_GROUP_KEY }
+      : groupBy === 'repo' && key !== PINNED_GROUP_KEY && group.repo?.projectGroupId
         ? projectGroupPaths.get(group.repo.projectGroupId)
         : undefined
     const orderedItems =

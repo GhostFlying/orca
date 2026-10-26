@@ -13,8 +13,13 @@ const FOLDER_LANE_SECTION_PREFIX = 'folder-lane:'
 const EMPTY_WORKTREES: Worktree[] = []
 const EMPTY_FOLDER_PAIR_MAP = new Map<string, RenderableFolderWorkspace>()
 const returnFalse = (): boolean => false
-const returnEmptyWorktrees = (): Worktree[] => EMPTY_WORKTREES
 const returnNull = (): null => null
+
+const rowOf = (pair: RenderableFolderWorkspace): Worktree =>
+  getFolderWorkspaceWorktree(pair.folderWorkspace)
+
+const rowsOf = (pairs: readonly RenderableFolderWorkspace[] | undefined): Worktree[] =>
+  pairs && pairs.length > 0 ? pairs.map(rowOf) : EMPTY_WORKTREES
 
 /** A project group's folder workspaces and the rows nested under them, under that group's header. */
 export function getFolderLaneSectionKey(projectGroupId: string): string {
@@ -96,15 +101,13 @@ export function getSidebarFolderOccurrences(
         projectGrouping && hiddenProjects.any
           ? rows.filter((row) => !hiddenProjects.isRowHidden(row))
           : [...rows],
-      rowsOf: returnEmptyWorktrees,
+      rowsOf,
       boundRowsByGroupId: returnNull
     }
   }
   const sorted = [...renderable].sort((left, right) =>
     compareFolderWorkspacesForDisplay(left.folderWorkspace, right.folderWorkspace)
   )
-  const rowOf = (pair: RenderableFolderWorkspace): Worktree =>
-    getFolderWorkspaceWorktree(pair.folderWorkspace)
   const pairByIdentity = new Map<string, RenderableFolderWorkspace>()
   const groupIdByIdentity = new Map<string, string>()
   for (const pair of sorted) {
@@ -136,8 +139,7 @@ export function getSidebarFolderOccurrences(
     projectRows: (rows: readonly Worktree[], projectGrouping: boolean): Worktree[] =>
       rows.filter((row) => !isFolder(row) && !(projectGrouping && hiddenProjects.isRowHidden(row))),
     /** A lane's folder rows, already in display order. */
-    rowsOf: (pairs: readonly RenderableFolderWorkspace[] | undefined): Worktree[] =>
-      pairs && pairs.length > 0 ? pairs.map(rowOf) : EMPTY_WORKTREES,
+    rowsOf,
     /** Project grouping: each group's folders, then the rows whose top shown ancestor is one of them,
      * and each such row's grouping root below the folder, so it still counts in its own project. */
     boundRowsByGroupId(
