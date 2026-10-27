@@ -14,6 +14,7 @@ import {
   openDroidRootTurn,
   rememberDroidWorkerSession
 } from './providers/droid/droid-worker-sessions'
+import { isCodexCompatibleAgentType } from './providers/codex/codex-state'
 import { isGrokSubagentEvent } from './providers/grok/grok-tool-fields'
 import { isHermesRootSessionEvent, withHermesPaneSessionId } from './providers/hermes/hermes-events'
 import { readString } from './tool-input-preview'
@@ -276,7 +277,7 @@ export function retainHookRootContext(
   const previousRoot =
     previous &&
     previous.payload.agentType === incoming.payload.agentType &&
-    ((incoming.payload.agentType === 'codex' && incoming.toolAgentId) ||
+    ((isCodexCompatibleAgentType(incoming.payload.agentType) && incoming.toolAgentId) ||
       (fromHook &&
         ['copilot', 'hermes', 'antigravity', 'droid'].includes(incoming.payload.agentType ?? '') &&
         sameTerminalOwner))
@@ -286,7 +287,7 @@ export function retainHookRootContext(
     !incoming.providerSession && (previousRoot?.providerSession ?? returningProviderSession)
   // Claude reports its model only on SessionStart; OSC rows and post-restart hooks keep the saved one.
   const modelSource =
-    incoming.payload.agentType === 'codex'
+    isCodexCompatibleAgentType(incoming.payload.agentType)
       ? previousRoot
       : incoming.payload.agentType === 'claude' &&
           sameTerminalOwner &&

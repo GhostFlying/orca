@@ -112,6 +112,20 @@ export function reconcileCodexStatusEvent(
   remoteRosterAuthority?: CodexRemoteRosterAuthority
 ): AgentHookEventPayload | null {
   const agentType = event.payload.agentType
+  const priorRoot = previous?.rootTurn
+  if (
+    !event.rootTurn &&
+    priorRoot &&
+    isCodexCompatibleAgentType(agentType) &&
+    event.launchToken === previous.launchToken &&
+    event.connectionId === previous.connectionId &&
+    (event.providerSession?.id ??
+      (event.toolAgentId ? previous.providerSession?.id : undefined)) === priorRoot.sessionId &&
+    state.codexLeadStateByPaneKey.get(codexCompatibleStateKey(event.paneKey, agentType))?.turnId ===
+      priorRoot.turnId
+  ) {
+    event = { ...event, rootTurn: priorRoot }
+  }
   if (
     (!event.connectionId && event.hookEventName) ||
     !isCodexCompatibleAgentType(agentType) ||
