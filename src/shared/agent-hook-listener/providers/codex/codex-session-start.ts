@@ -14,6 +14,7 @@ import {
   codexCompatibleStateKey,
   codexMainAgentStatusForPayload,
   isCodexCompatibleAgentType,
+  markCodexLeadTurnInterrupted,
   reconcileRemoteCodexState,
   resolveCodexPaneStatus,
   seedCodexStateFromSnapshot,
@@ -21,6 +22,7 @@ import {
   type CodexCompatibleAgentType,
   type CodexRemoteRosterAuthority
 } from './codex-state'
+import { retainCodexRootObservation } from '../codex-root-observation'
 import { retireCodexPaneTranscripts } from './codex-pane-transcript-retirement'
 import { settleRetiredRolloutReads } from './codex-rollout-async-reads'
 
@@ -104,6 +106,16 @@ export function applyCodexSessionStart(
   return { stateName: 'done', updateLead: true, sessionBoundary: true }
 }
 
+/** A refused/cancelled working turn ends its lead turn so a later child cannot reopen it. */
+export function interruptCodexCompatibleTurn(
+  state: HookListenerState,
+  event: AgentHookEventPayload
+): void {
+  if (isCodexCompatibleAgentType(event.payload.agentType) && event.payload.state === 'working') {
+    markCodexLeadTurnInterrupted(state, event.paneKey, event.payload.agentType)
+  }
+}
+
 /** Correct session-only evidence before an older relay's working payload can seed the root. */
 export function reconcileCodexStatusEvent(
   state: HookListenerState,
@@ -112,20 +124,7 @@ export function reconcileCodexStatusEvent(
   remoteRosterAuthority?: CodexRemoteRosterAuthority
 ): AgentHookEventPayload | null {
   const agentType = event.payload.agentType
-  const priorRoot = previous?.rootTurn
-  if (
-    !event.rootTurn &&
-    priorRoot &&
-    isCodexCompatibleAgentType(agentType) &&
-    event.launchToken === previous.launchToken &&
-    event.connectionId === previous.connectionId &&
-    (event.providerSession?.id ??
-      (event.toolAgentId ? previous.providerSession?.id : undefined)) === priorRoot.sessionId &&
-    state.codexLeadStateByPaneKey.get(codexCompatibleStateKey(event.paneKey, agentType))?.turnId ===
-      priorRoot.turnId
-  ) {
-    event = { ...event, rootTurn: priorRoot }
-  }
+  event = retainCodexRootObservation(state, event, previous)
   if (
     (!event.connectionId && event.hookEventName) ||
     !isCodexCompatibleAgentType(agentType) ||

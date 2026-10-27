@@ -8,10 +8,9 @@ import {
   readHookProcessVerdict
 } from '../../../shared/agent-hook-listener/presence/agent-hook-owner-presence'
 import {
-  isCodexCompatibleAgentType,
-  markCodexLeadTurnInterrupted
-} from '../../../shared/agent-hook-listener/providers/codex/codex-state'
-import { reconcileCodexStatusEvent } from '../../../shared/agent-hook-listener/providers/codex/codex-session-start'
+  interruptCodexCompatibleTurn,
+  reconcileCodexStatusEvent
+} from '../../../shared/agent-hook-listener/providers/codex/codex-session-start'
 import {
   resolveAgentStatusIdentity,
   shouldSuppressInheritedTerminalStatus
@@ -229,16 +228,7 @@ export abstract class AgentHookServerStatusUpdate extends AgentHookServerStatusR
         // A refused late hook already mutated the local producer; keep its idle lease clock.
         setClaudeMainAgentTurnState(this.state, attachedPayload.paneKey, previous.payload.mainAgent)
       }
-      if (
-        isCodexCompatibleAgentType(attachedPayload.payload.agentType) &&
-        attachedPayload.payload.state === 'working'
-      ) {
-        markCodexLeadTurnInterrupted(
-          this.state,
-          attachedPayload.paneKey,
-          attachedPayload.payload.agentType
-        )
-      }
+      interruptCodexCompatibleTurn(this.state, attachedPayload)
       this.commitStatusRowMutation(rowBefore, previous)
       return previous
     }
