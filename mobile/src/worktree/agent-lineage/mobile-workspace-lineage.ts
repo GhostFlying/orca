@@ -22,6 +22,7 @@ import {
   type WorktreeHostContextOf
 } from '../row-presentation/worktree-host-context-labels'
 import { getWorktreeRowIdentity } from '../row-presentation/worktree-host-row-identity'
+import { isMobileTendWorkspace } from '../workspace-list/tend-workspace-sections'
 
 type WorktreeLineageIdentitySource = Pick<Worktree, 'worktreeId' | 'hostId'>
 
@@ -43,6 +44,7 @@ export type MobileLineageRow = Pick<
   | 'parentWorktreeInstanceId'
   | 'crossStoreParent'
   | 'workspaceLineage'
+  | 'comment'
 >
 
 function hasValidLineageParent(worktree: MobileLineageRow, parent: MobileLineageRow): boolean {
@@ -161,7 +163,9 @@ export function getMobileWorkspaceLineageChildren<Row extends MobileLineageRow>(
     if (
       !parent ||
       !shown(worktree) ||
-      (!shown(parent) && parent.workspaceKind !== 'folder-workspace')
+      (!shown(parent) && parent.workspaceKind !== 'folder-workspace') ||
+      isMobileTendWorkspace(worktree) !== isMobileTendWorkspace(parent) ||
+      (isMobileTendWorkspace(worktree) && worktree.repoId !== parent.repoId)
     ) {
       continue
     }

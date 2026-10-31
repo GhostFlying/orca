@@ -5577,6 +5577,8 @@
       "loading": "正在載入工作區…"
     },
     "workspaceListSections": {
+      "tendTasks": "Tend 任務",
+      "directories": "目錄",
       "all": "全部",
       "closed": "已關閉",
       "done": "已完成",
