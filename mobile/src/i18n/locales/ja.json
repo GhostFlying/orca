@@ -5586,6 +5586,8 @@
       "loading": "ワークスペースを読み込み中…"
     },
     "workspaceListSections": {
+      "tendTasks": "Tend のタスク",
+      "directories": "ディレクトリ",
       "all": "全て",
       "closed": "クローズ",
       "done": "完了",

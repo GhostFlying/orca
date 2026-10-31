@@ -5913,6 +5913,8 @@
       "loading": "Загрузка рабочих пространств…"
     },
     "workspaceListSections": {
+      "tendTasks": "Задачи Tend",
+      "directories": "Каталоги",
       "all": "Все",
       "closed": "Закрыто",
       "done": "Готово",

@@ -5601,6 +5601,8 @@
       "loading": "Arbeitsbereiche werden geladen…"
     },
     "workspaceListSections": {
+      "tendTasks": "Tend-Aufgaben",
+      "directories": "Verzeichnisse",
       "all": "Alle",
       "closed": "Geschlossen",
       "done": "Erledigt",

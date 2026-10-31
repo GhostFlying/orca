@@ -5757,6 +5757,8 @@
       "loading": "Chargement des espaces de travail…"
     },
     "workspaceListSections": {
+      "tendTasks": "Tâches Tend",
+      "directories": "Répertoires",
       "all": "Tous",
       "closed": "Fermés",
       "done": "Terminés",

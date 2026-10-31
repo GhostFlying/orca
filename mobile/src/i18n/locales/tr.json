@@ -5601,6 +5601,8 @@
       "loading": "Çalışma alanları bulunuyor…"
     },
     "workspaceListSections": {
+      "tendTasks": "Tend görevleri",
+      "directories": "Dizinler",
       "all": "Tümü",
       "closed": "Kapalı",
       "done": "Tamamlandı",

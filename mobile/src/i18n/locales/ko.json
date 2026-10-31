@@ -5596,6 +5596,8 @@
       "loading": "워크스페이스를 불러오는 중…"
     },
     "workspaceListSections": {
+      "tendTasks": "Tend 작업",
+      "directories": "디렉터리",
       "all": "모두",
       "closed": "닫힘",
       "done": "완료",

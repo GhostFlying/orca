@@ -5757,6 +5757,8 @@
       "loading": "Cargando espacios de trabajo…"
     },
     "workspaceListSections": {
+      "tendTasks": "Tareas de Tend",
+      "directories": "Directorios",
       "all": "Todos",
       "closed": "Cerrado",
       "done": "Hecho",
