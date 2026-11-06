@@ -286,14 +286,13 @@ export function retainHookRootContext(
   const providerSession =
     !incoming.providerSession && (previousRoot?.providerSession ?? returningProviderSession)
   // Claude reports its model only on SessionStart; OSC rows and post-restart hooks keep the saved one.
-  const modelSource =
-    isCodexCompatibleAgentType(incoming.payload.agentType)
-      ? previousRoot
-      : incoming.payload.agentType === 'claude' &&
-          sameTerminalOwner &&
-          previous?.payload.agentType === 'claude'
-        ? previous
-        : undefined
+  const modelSource = isCodexCompatibleAgentType(incoming.payload.agentType)
+    ? previousRoot
+    : incoming.payload.agentType === 'claude' &&
+        sameTerminalOwner &&
+        previous?.payload.agentType === 'claude'
+      ? previous
+      : undefined
   const model = incoming.payload.model ? undefined : modelSource?.payload.model
   return providerSession || model
     ? {

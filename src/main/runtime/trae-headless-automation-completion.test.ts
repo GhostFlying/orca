@@ -124,7 +124,15 @@ describe('Trae automation completion without a renderer', () => {
       })
     })
     const run = await service.runNow(automation.id)
-    expect(run.status).toBe('dispatched')
+    // runNow acknowledges the saved pending row; the lane dispatches behind earlier launches.
+    await vi.waitFor(
+      () => {
+        expect(
+          store.listAutomationRuns(automation.id).find((entry) => entry.id === run.id)
+        ).toMatchObject({ status: 'dispatched' })
+      },
+      { timeout: 5000 }
+    )
     rows.push(hookRow())
     runtime.onPtyData(PTY_ID, 'Task complete.\r\n', Date.now())
 

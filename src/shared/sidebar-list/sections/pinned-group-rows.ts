@@ -7,7 +7,7 @@ import { appendWorktreeRows } from './row-builders'
 import type { RepoOfWorktree, Row } from '../row-types'
 
 export function emitPinnedGroup(
-  pinnedSectionWorktrees: Worktree[],
+  pinnedSectionWorktrees: readonly Worktree[],
   repoOf: RepoOfWorktree,
   defaultHostId: ExecutionHostId,
   collapsedGroups: Set<string>,

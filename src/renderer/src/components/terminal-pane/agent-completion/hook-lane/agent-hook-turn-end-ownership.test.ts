@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const state = {
-  agentStatusByPaneKey: {},
+  agentStatusByPaneKey: new Map(),
   settings: { agentStatusHooksEnabled: true }
 }
 
@@ -15,14 +15,12 @@ vi.mock('./agent-hook-turn-end-capability', () => ({
 
 describe('hook turn-end ownership', () => {
   beforeEach(() => {
-    state.agentStatusByPaneKey = {}
+    state.agentStatusByPaneKey = new Map()
     state.settings = { agentStatusHooksEnabled: true }
   })
 
   it('uses Trae hook settings for an observed TraeX foreground process', async () => {
-    state.agentStatusByPaneKey = {
-      pane: { agentType: 'traex', state: 'done' }
-    }
+    state.agentStatusByPaneKey = new Map([['pane', { agentType: 'traex', state: 'done' }]])
     const { hookLaneTitleTurnEndEvidence } = await import('./agent-hook-turn-end-ownership')
 
     expect(hookLaneTitleTurnEndEvidence('pane', 'pty', null, 'traex')).toBe('identified')

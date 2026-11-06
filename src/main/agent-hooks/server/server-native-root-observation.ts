@@ -11,7 +11,7 @@ import {
   codexCompatibleStateKey,
   setCodexMainAgentTurnState
 } from '../../../shared/agent-hook-listener/providers/codex/codex-state'
-import { buildCodexChildDrivenStatusPayload } from '../../../shared/agent-hook-listener/providers/codex/codex-events'
+import { buildCodexChildDrivenStatusPayload } from '../../../shared/agent-hook-listener/providers/codex/codex-status-payload'
 import type { AgentHookSource } from '../../../shared/agent-hook-listener/transport/agent-hook-relay'
 import type { EnrichedAgentHookEventPayload } from './server-types'
 import { AgentHookServerStatusUpdate } from './server-status-update'

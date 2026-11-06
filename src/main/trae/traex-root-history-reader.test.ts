@@ -36,7 +36,7 @@ describe('owned native history process', () => {
     })
     const reader = new TraexRootHistoryReader()
     try {
-      expect(traexHistoryHome(`${transcriptPath}.lock`)).toBeUndefined()
+      expect(await traexHistoryHome(`${transcriptPath}.lock`)).toBeUndefined()
       for (let attempt = 0; attempt < 2; attempt++) {
         expect(
           await reader.read({ sessionId: 'session', turnId: 'turn', transcriptPath })

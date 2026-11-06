@@ -1,10 +1,13 @@
 import { TraexRootObserver, type TraexRootOwner } from '../../../main/trae/traex-root-observer'
-import { mergeRootTurnObservation, type RootTurnObservation } from '../../../shared/root-turn-observation'
+import {
+  mergeRootTurnObservation,
+  type RootTurnObservation
+} from '../../../shared/root-turn-observation'
 import {
   codexCompatibleStateKey,
   setCodexMainAgentTurnState
 } from '../../../shared/agent-hook-listener/providers/codex/codex-state'
-import { buildCodexChildDrivenStatusPayload } from '../../../shared/agent-hook-listener/providers/codex/codex-events'
+import { buildCodexChildDrivenStatusPayload } from '../../../shared/agent-hook-listener/providers/codex/codex-status-payload'
 import type { AgentHookEventPayload } from '../../../shared/agent-hook-listener/listener-event'
 import type { AgentHookResultRetryHost } from './agent-hook-result-retry-scheduler'
 

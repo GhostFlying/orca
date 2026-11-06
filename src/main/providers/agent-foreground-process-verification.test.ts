@@ -15,9 +15,9 @@ type PsRow = {
   command: string
 }
 
-const host = vi.hoisted(() => ({
-  windowsRows: [] as NativeProcessRow[],
-  psRows: [] as PsRow[]
+const host = vi.hoisted<{ windowsRows: NativeProcessRow[]; psRows: PsRow[] }>(() => ({
+  windowsRows: [],
+  psRows: []
 }))
 
 vi.mock('../windows/windows-process-table', () => ({

@@ -1,5 +1,6 @@
 import { ORCA_HOOK_PROTOCOL_VERSION } from './configuration/agent-hook-types'
 import { REMOTE_AGENT_HOOK_ENV } from './transport/agent-hook-relay'
+import type { AgentHookSource } from './transport/agent-hook-relay'
 import type { HookListenerState } from './listener-state'
 
 /** Bound the warn-once Sets so a client varying `version`/`env` per request can't grow them unbounded. */
@@ -50,6 +51,19 @@ export function normalizeGrokPromptId(value: unknown): string | undefined {
   }
   return normalized
 }
+export function resolveProviderPromptId(
+  source: AgentHookSource,
+  record: Record<string, unknown>
+): string | undefined {
+  if (source === 'claude') {
+    return normalizeClaudePromptId(record.prompt_id)
+  }
+  if (source === 'grok') {
+    return normalizeGrokPromptId(record.promptId ?? record.prompt_id)
+  }
+  return undefined
+}
+
 /** Warn once on build/env mismatches; relay remote marks location, not a stale local build env. */
 export function warnOnHookEnvOrVersionMismatch(
   state: HookListenerState,

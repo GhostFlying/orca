@@ -1,9 +1,7 @@
-import {
-  clearPaneCacheState,
-  clearPaneStatusCacheState
-} from '../../../shared/agent-hook-listener/listener-state'
+import { clearPaneStatusCacheState } from '../../../shared/agent-hook-listener/listener-state'
 import { paneCacheKeyMatchesTab } from './server-status-identity'
-import { AgentHookServerCleanup, type EndedProcessReconciliationOptions } from './server-cleanup'
+import { AgentHookServerWorktreeCleanup } from './server-worktree-cleanup'
+import type { EndedProcessReconciliationOptions } from './server-cleanup'
 import type { EnrichedAgentHookEventPayload } from './server-types'
 import { releaseAgentExitKey } from './agent-exit-evidence'
 import type { AgentProcessVerdict } from '../../../shared/agent-status/process/agent-process-presence'
@@ -15,7 +13,7 @@ import type {
 import { UnprovenAgentExits } from './unproven-agent-exits'
 import { agentProviderSessionsEqual } from '../../../shared/agent-session/lifecycle/resume/agent-provider-session-equality'
 
-export abstract class AgentHookServerTabCleanup extends AgentHookServerCleanup {
+export abstract class AgentHookServerTabCleanup extends AgentHookServerWorktreeCleanup {
   abstract checkAgentPresence(paneKey: string): Promise<AgentProcessVerdict | null>
   protected abstract noticeLaunchlessCommandMark(resolvedPaneKey: string): void
   protected readonly unprovenExits = new UnprovenAgentExits((paneKey) =>
@@ -238,19 +236,8 @@ export abstract class AgentHookServerTabCleanup extends AgentHookServerCleanup {
       if (this.state.lastStatusByPaneKey.has(paneKey)) {
         statusChanged = true
       }
-      this.clearAssistantMessageRetry(paneKey)
-      this.clearTranscriptPoll(paneKey)
-      clearPaneCacheState(this.state, paneKey)
-      this.activeHookTurnCompletedAtByPaneKey.delete(paneKey)
-      this.runtimeObservedStatusPaneKeys.delete(paneKey)
-      this.currentAuthorityObservations.delete(paneKey)
-      this.promptSentDedupeByPaneKey.delete(paneKey)
-      this.restartedStatusLaunchTokenHashByPaneKey.delete(paneKey)
-      this.evidenceObservedAtByPaneKey.delete(paneKey)
-      this.programStatusFacets.delete(paneKey)
-      this.hookSilenceRechecks.cancel(paneKey)
-      this.programStatusFacetRepublishes.cancel(paneKey)
-      this.clearedStatusTimingByPaneKey.delete(paneKey)
+      this.clearPaneProcessState(paneKey)
+      clearPaneStatusCacheState(this.state, paneKey)
     }
     // Exits outlive their rows; match tab identity independently of cleared status keys.
     let exitsChanged = false
@@ -302,7 +289,6 @@ export abstract class AgentHookServerTabCleanup extends AgentHookServerCleanup {
       | undefined
     const hadStatus = previousStatus !== undefined
     this.clearPaneProcessState(resolvedPaneKey)
-    this.clearedStatusTimingByPaneKey.delete(resolvedPaneKey)
     clearPaneStatusCacheState(this.state, resolvedPaneKey)
     let clearedAlias = false
     for (const [legacyPaneKey, alias] of this.legacyPaneKeyAliases) {
@@ -311,7 +297,6 @@ export abstract class AgentHookServerTabCleanup extends AgentHookServerCleanup {
         paneKeys.add(legacyPaneKey)
         paneKeys.add(alias.stablePaneKey)
         this.clearPaneProcessState(legacyPaneKey)
-        this.clearedStatusTimingByPaneKey.delete(legacyPaneKey)
         clearPaneStatusCacheState(this.state, legacyPaneKey)
         clearedAlias = true
       }

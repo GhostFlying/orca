@@ -22,7 +22,7 @@ import {
 import { normalizeHookPayload } from '../../normalization/normalize-hook-payload'
 import type { AgentHookEventPayload } from '../../listener-event'
 import type { HookListenerState } from '../../listener-state'
-import { buildCodexChildDrivenStatusPayload } from './codex-events'
+import { buildCodexChildDrivenStatusPayload } from './codex-status-payload'
 import {
   codexCompatibleStateKey,
   getOrCreateCodexSubagentRoster,
@@ -137,13 +137,7 @@ export function pollCodexTranscriptStatus(
   if (interrupted) {
     markCodexLeadTurnInterrupted(state, original.paneKey, source)
   }
-  const payload = buildCodexChildDrivenStatusPayload(
-    state,
-    undefined,
-    original.paneKey,
-    {},
-    source
-  )
+  const payload = buildCodexChildDrivenStatusPayload(state, undefined, original.paneKey, {}, source)
   // Why: only a replayed Stop may carry an event name; this row restates the last hook's.
   return payload ? { ...original, hookEventName: undefined, payload } : undefined
 }

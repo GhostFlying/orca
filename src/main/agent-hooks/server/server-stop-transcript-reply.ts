@@ -12,7 +12,7 @@ import {
   type StopTranscriptFind,
   type StopTranscriptRead
 } from './server-stop-transcript-reads'
-import { AgentHookServerStatusRetries } from './server-status-retries'
+import { AgentHookServerResultRetries } from './server-result-retries'
 import type { EnrichedAgentHookEventPayload, NormalizedLocalHook } from './server-types'
 
 /** One Stop's pending transcript reads. Each retries on its own timer and publishes its find at
@@ -31,7 +31,7 @@ type StopReplyClaim = {
 
 /** A Stop that came without its reply gets it from the transcript, and a Droid Stop its turn
  *  verdict, read off the event loop. */
-export abstract class AgentHookServerStopTranscriptReply extends AgentHookServerStatusRetries {
+export abstract class AgentHookServerStopTranscriptReply extends AgentHookServerResultRetries {
   /** One per pane with a read in flight; any later hook that changes the row ends it. */
   private readonly stopReplyClaims = new Map<string, StopReplyClaim>()
 

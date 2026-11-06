@@ -104,6 +104,12 @@ export const TEST_RUNNERS = [
     sources: ['.github/workflows/pr.yml', '.github/workflows/unit-tests.yml'],
     mirrors: DEDICATED_UNIT_FILES.map((glob) => glob.replace(/\*\*$/, ''))
   },
+  {
+    name: 'fork maintenance scripts (.github/scripts/vitest.config.mjs)',
+    include: ['.github/scripts/**/*.test.mjs'],
+    sources: ['.github/scripts/vitest.config.mjs'],
+    mirrors: ["'.github/scripts/**/*.test.mjs'"]
+  },
   ...NON_UNIT_TEST_RUNNERS
 ]
 

@@ -165,6 +165,7 @@ export async function openPhoneFeedList(
     )
     return buildHostFeedSections({
       rows: built.sectionRows,
+      tendTitle: 'Tend tasks',
       lastVisited,
       liveRows: [],
       hostContextOf: NO_WORKTREE_HOST_CONTEXT,

@@ -1,18 +1,16 @@
 import { ClaudeHelperKillPoller } from '../../../shared/agent-hook-listener/providers/claude/transcripts/claude-helper-kill-poller'
 import { retainTmuxHookWriterTopology } from './cli-writer-observation'
-import { isCodexCompatibleAgentType } from '../../../shared/agent-hook-listener/providers/codex/codex-state'
+import {
+  codexReplayLeftTranscriptWork,
+  isCodexCompatibleAgentType
+} from '../../../shared/agent-hook-listener/providers/codex/codex-state'
 import {
   pollCodexTranscriptStatus,
   readCodexTranscriptPoll,
   type CodexTranscriptPollReads
 } from '../../../shared/agent-hook-listener/providers/codex/codex-transcript-poll'
 import { normalizeHookPayload } from '../../../shared/agent-hook-listener/normalization/normalize-hook-payload'
-import {
-  hasPendingAgentResultText,
-  preparePendingGrokResultDiscovery
-} from '../../../shared/agent-hook-listener/grok-result-discovery'
 import type { AgentHookSource } from '../../../shared/agent-hook-listener/transport/agent-hook-relay'
-import { pickHostTurnEnd } from '../../../shared/agent-status/contracts/agent-status-types'
 import {
   museHookPollPane,
   museLogOffset,
@@ -24,12 +22,7 @@ import {
 } from '../../../shared/agent-hook-listener/transcript-poll-policy'
 import { AgentTranscriptPollScheduler } from '../../../shared/agent-hook-listener/transcripts/agent-transcript-poll-scheduler'
 import type { EnrichedAgentHookEventPayload, IncomingAgentHookEvent } from './server-types'
-import { codexReplayLeftTranscriptWork } from '../../../shared/agent-hook-listener/providers/codex/codex-state'
-import {
-  ASSISTANT_MESSAGE_RETRY_ATTEMPTS,
-  ASSISTANT_MESSAGE_RETRY_MS,
-  CODEX_SUBAGENT_POLL_MS
-} from './server-constants'
+import { CODEX_SUBAGENT_POLL_MS } from './server-constants'
 import { AgentHookServerNativeRootObservation } from './server-native-root-observation'
 
 type TranscriptPoll = {
@@ -107,11 +100,6 @@ export abstract class AgentHookServerStatusRetries extends AgentHookServerNative
     this.nativeRoots = this.createNativeRoots()
     this.transcriptPollScheduler.clearAll()
     this.claudeHelperKills.clearAll()
-  }
-
-  protected clearAssistantMessageRetry(paneKey: string): void {
-    clearTimeout(this.assistantMessageRetryTimers.get(paneKey))
-    this.assistantMessageRetryTimers.delete(paneKey)
   }
 
   protected clearTranscriptPoll(paneKey: string): void {
@@ -263,81 +251,5 @@ export abstract class AgentHookServerStatusRetries extends AgentHookServerNative
       const delayMs = source === 'muse' ? nextMusePollDelay(poll.delayMs, quiet) : undefined
       this.scheduleTranscriptPoll(source, body, next, delayMs)
     }
-  }
-
-  protected scheduleAssistantMessageRetry(
-    source: AgentHookSource,
-    body: unknown,
-    original: EnrichedAgentHookEventPayload,
-    attempt = 1,
-    discoveryReady = false
-  ): void {
-    if (
-      original.payload.lastAssistantMessage ||
-      !hasPendingAgentResultText(source, body) ||
-      attempt > ASSISTANT_MESSAGE_RETRY_ATTEMPTS
-    ) {
-      return
-    }
-    this.clearAssistantMessageRetry(original.paneKey)
-    if (!discoveryReady) {
-      const discovery = preparePendingGrokResultDiscovery(source, body)
-      if (discovery) {
-        // Discovery may outlast flush timers; retry as soon as it completes.
-        void discovery
-          .then(() => {
-            if (this.server) {
-              this.applyAssistantMessageRetry(source, body, original, 1, true)
-            }
-          })
-          .catch((err) => {
-            console.error('[agent-hooks] Grok result discovery failed:', err)
-          })
-        return
-      }
-    }
-    const timer = setTimeout(() => {
-      try {
-        this.assistantMessageRetryTimers.delete(original.paneKey)
-        this.applyAssistantMessageRetry(source, body, original, attempt + 1, discoveryReady)
-      } catch (err) {
-        console.error('[agent-hooks] assistant message retry failed:', err)
-      }
-    }, ASSISTANT_MESSAGE_RETRY_MS)
-    this.assistantMessageRetryTimers.set(original.paneKey, timer)
-    if (typeof timer.unref === 'function') {
-      timer.unref()
-    }
-  }
-
-  protected applyAssistantMessageRetry(
-    source: AgentHookSource,
-    body: unknown,
-    original: EnrichedAgentHookEventPayload,
-    nextAttempt: number,
-    requireExactOriginal: boolean
-  ): void {
-    const current = this.state.lastStatusByPaneKey.get(original.paneKey) as
-      | EnrichedAgentHookEventPayload
-      | undefined
-    if (
-      !current ||
-      (requireExactOriginal && current !== original) ||
-      current.payload.agentType !== original.payload.agentType ||
-      current.payload.prompt !== original.payload.prompt ||
-      current.payload.lastAssistantMessage
-    ) {
-      return
-    }
-    const normalized = this.normalizeLocalHookPayload(source, body)
-    if (!normalized.event?.payload.lastAssistantMessage) {
-      this.scheduleAssistantMessageRetry(source, body, original, nextAttempt, requireExactOriginal)
-      return
-    }
-    // Stop can precede transcript flush; retries add text while preserving the same turn end.
-    this.applyNormalizedStatus(
-      { ...normalized.event, ...pickHostTurnEnd(current) },
-      normalized.onAccepted
-    )
   }
 }

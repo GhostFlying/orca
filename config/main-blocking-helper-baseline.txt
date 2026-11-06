@@ -1397,6 +1397,8 @@
 4 src/main/text-generation/models/commit-message-model-discovery.ts
 1 src/main/text-generation/policies/source-control-read-only-policy.ts
 1 src/main/text-generation/requests/jira-issue-summary-requests.ts
+15 src/main/trae/hook-service.ts # one-shot local Trae hook install/uninstall/status
+1 src/main/trae/traex-root-history-reader.ts # resolveCliCommand resolves the Trae CLI once per history connection
 1 src/main/tray/system-tray.ts
 2 src/main/updater/lifecycle/main-window-updater.ts
 1 src/main/updater/lifecycle/updater-check-state.ts

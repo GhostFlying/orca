@@ -15,13 +15,15 @@ import {
   codexMainAgentStatusForPayload,
   isCodexCompatibleAgentType,
   markCodexLeadTurnInterrupted,
-  reconcileRemoteCodexState,
   resolveCodexPaneStatus,
   seedCodexStateFromSnapshot,
   setCodexMainAgentTurnState,
-  type CodexCompatibleAgentType,
-  type CodexRemoteRosterAuthority
+  type CodexCompatibleAgentType
 } from './codex-state'
+import {
+  reconcileRemoteCodexState,
+  type CodexRemoteRosterAuthority
+} from './codex-remote-state-reconcile'
 import { retainCodexRootObservation } from '../codex-root-observation'
 import { retireCodexPaneTranscripts } from './codex-pane-transcript-retirement'
 import { settleRetiredRolloutReads } from './codex-rollout-async-reads'
@@ -228,9 +230,7 @@ export function reconcileCodexStatusEvent(
             ...event.payload,
             state: start.stateName,
             sessionBoundary: start.sessionBoundary,
-            mainAgent: codexMainAgentStatusForPayload(
-              state.codexLeadStateByPaneKey.get(stateKey)
-            )
+            mainAgent: codexMainAgentStatusForPayload(state.codexLeadStateByPaneKey.get(stateKey))
           }
       state.codexSubagentRosterByPaneKey.delete(stateKey)
       settleRetiredRolloutReads(stateKey)
