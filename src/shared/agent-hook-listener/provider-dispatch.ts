@@ -101,15 +101,6 @@ export function normalizeProviderEvent(input: {
       )
       break
     case 'codex':
-      payload = normalizeCodexEvent(
-        state,
-        eventName,
-        promptText,
-        paneKey,
-        hookPayload,
-        input.eventName
-      )
-      break
     case 'trae':
     case 'traex':
       payload = normalizeCodexEvent(

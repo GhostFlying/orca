@@ -74,6 +74,7 @@ describe.skipIf(process.platform === 'win32')(
     it('maps guest ENOENT onto ssh2 status code 2', async () => {
       const adapter = createWslHookSftpAdapter(harness.mux)
       const err = await new Promise<Error & { code?: number }>((resolve) => {
+        // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: ssh2's SFTPWrapper typings are coarser than the adapter's SftpCallback; the cast only narrows this test's callback.
         adapter.readFile(`${home}/missing.json`, 'utf8', ((e: Error) => resolve(e)) as never)
       })
       expect(err).toBeInstanceOf(Error)
@@ -86,23 +87,28 @@ describe.skipIf(process.platform === 'win32')(
         adapter.writeFile(
           `${home}/a.txt`,
           'hello',
+          // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: ssh2's SFTPWrapper typings are coarser than the adapter's SftpCallback; the cast only narrows this test's callback.
           { encoding: 'utf8', mode: 0o600 } as never,
+          // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: ssh2's SFTPWrapper typings are coarser than the adapter's SftpCallback; the cast only narrows this test's callback.
           ((e: Error | null) => (e ? reject(e) : resolve())) as never
         )
       })
       const content = await new Promise<string>((resolve, reject) => {
+        // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: ssh2's SFTPWrapper typings are coarser than the adapter's SftpCallback; the cast only narrows this test's callback.
         adapter.readFile(`${home}/a.txt`, 'utf8', ((e: Error | null, value: string) =>
           e ? reject(e) : resolve(value)) as never)
       })
       expect(content).toBe('hello')
 
       await new Promise<void>((resolve, reject) => {
+        // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: ssh2's SFTPWrapper typings are coarser than the adapter's SftpCallback; the cast only narrows this test's callback.
         adapter.ext_openssh_rename(`${home}/a.txt`, `${home}/b.txt`, ((e: Error | null) =>
           e ? reject(e) : resolve()) as never)
       })
       expect(existsSync(`${home}/b.txt`)).toBe(true)
 
       const outside = await new Promise<Error & { code?: number }>((resolve) => {
+        // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: ssh2's SFTPWrapper typings are coarser than the adapter's SftpCallback; the cast only narrows this test's callback.
         adapter.readFile('/etc/passwd', 'utf8', ((e: Error) => resolve(e)) as never)
       })
       expect(outside).toBeInstanceOf(Error)

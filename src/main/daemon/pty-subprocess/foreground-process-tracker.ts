@@ -1,8 +1,8 @@
 import type * as pty from 'node-pty'
 import { ptyShellProcessId } from '../../windows/windows-pty-job'
-import * as foreground from '../../providers/foreground/pty-confirmation'
 import { getAgentForegroundContextPaths } from '../../providers/foreground/context-paths'
 import { confirmPtyShellForeground } from './pty-shell-foreground-confirmation'
+import { confirmPtyForegroundProcess } from './pty-foreground-confirmation'
 import {
   judgeCachedAgentJobEvidence,
   WINDOWS_DETACHED_DESCENDANT_IDENTITY_MAX_AGE_MS
@@ -275,49 +275,23 @@ export function createPtyForegroundProcessTracker(args: {
         return null
       }
     },
-    confirmForegroundProcess: async (context) => {
-      if (args.isDead() || !proc.pid) {
-        return null
-      }
-      const decision = process.platform === 'win32' && context?.decision === true
-      const anchor = cachedAgentForeground
-      try {
-        const fallbackProcess = getFallbackProcess()
-        if (!foreground.shouldConfirmPtyForeground(fallbackProcess, decision)) {
-          return fallbackProcess
-        }
-        const lookupStartedAt = Date.now()
-        const { resolution, processName: name } = await foreground.confirmFreshPtyForeground({
+    confirmForegroundProcess: (context) =>
+      confirmPtyForegroundProcess(
+        {
           process: proc,
-          fallbackProcess,
           contextPaths,
-          decision,
-          anchor,
-          anchorAt: anchor?.refreshedAt
-        })
-        if (args.isDead()) {
-          return null
-        }
-        if (!resolution.available && !decision) {
-          return null
-        }
-        const recognized = recognizeAgentProcess(resolution.processName)
-        const processName = decision ? name : (recognized?.processName ?? resolution.processName)
-        const cacheName = decision ? (recognized?.processName ?? null) : processName
-        if (
-          resolution.available &&
-          shouldCachePtyForeground(cacheName, decision ? false : staticName)
-        ) {
-          cacheAgentForeground(cacheName, resolution, lookupStartedAt)
-        } else if (!decision || processName !== anchor?.processName) {
-          cachedAgentForeground = null
-          startupAgentForeground = null
-        }
-        return processName
-      } catch {
-        return null
-      }
-    },
+          staticName,
+          isDead: args.isDead,
+          fallbackProcess: getFallbackProcess,
+          cachedAgent: () => cachedAgentForeground,
+          cacheAgent: cacheAgentForeground,
+          clearAgent: () => {
+            cachedAgentForeground = null
+            startupAgentForeground = null
+          }
+        },
+        context
+      ),
     confirmShellForeground: () =>
       confirmPtyShellForeground({ process: proc, shellPath: args.shellPath, isDead: args.isDead })
   }

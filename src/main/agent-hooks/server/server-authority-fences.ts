@@ -75,6 +75,7 @@ export abstract class AgentHookServerAuthorityFences extends AgentHookServerAuth
     this.programStatusFacets.delete(paneKey)
     this.hookSilenceRechecks.cancel(paneKey)
     this.programStatusFacetRepublishes.cancel(paneKey)
+    this.clearedStatusTimingByPaneKey.delete(paneKey)
   }
 
   protected clearRevokedPaneState(paneKey: string): void {

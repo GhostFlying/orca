@@ -4,11 +4,11 @@ import {
   normalizeRootTurnObservation,
   type RootTurnObservation
 } from '../../../shared/root-turn-observation'
-import type { ParsedAgentStatusPayload } from '../../../shared/agent-status/contracts/agent-status-types'
 import { resolveObservedHookSource } from '../../../shared/agent-hook-observed-agent'
 import {
   isTurnEndDisposition,
-  type HostTurnEndFacts
+  type HostTurnEndFacts,
+  type ParsedAgentStatusPayload
 } from '../../../shared/agent-status/contracts/agent-status-types'
 import { isTurnEndedAt } from '../../../shared/agent-hook-listener/state/agent-hook-turn-end-timing'
 import {

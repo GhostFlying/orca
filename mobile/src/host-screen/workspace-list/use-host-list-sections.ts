@@ -166,6 +166,7 @@ function useFeedHostListSections({
   lastVisited
 }: BaseListInputs): HostListSections {
   const t = useMobileTranslation()
+  const tendTitle = t('worktree.workspaceListSections.tendTasks', 'Tend tasks')
   const collapsedGroups = useCollapsedGroups(state)
   const domains = feed?.kind === 'ready' ? feed.domains : null
   // The catalog installed with the rows; a desktop that predates it answers mobileRelay.projectSections.
@@ -204,6 +205,7 @@ function useFeedHostListSections({
       built
         ? buildHostFeedSections({
             rows: built.sectionRows,
+            tendTitle,
             lastVisited,
             liveRows: displayWorktrees,
             hostContextOf,
@@ -231,7 +233,7 @@ function useFeedHostListSections({
       state.repoHostIdByRepoId,
       state.search,
       lastVisited,
-      t
+      tendTitle
     ]
   )
 

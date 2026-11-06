@@ -1,7 +1,7 @@
 import type { AgentHookEventPayload } from '../../listener-event'
 import type { HookListenerState } from '../../listener-state'
 import { pendingCodexAsyncQuestion, skipCodexAsyncQuestion } from './codex-async-questions'
-import { buildCodexStatusPayload } from './codex-events'
+import { buildCodexStatusPayload } from './codex-status-payload'
 import { resolveCodexPaneStatus, setCodexMainAgentTurnState } from './codex-state'
 
 /** Restate a local Codex row after the user skips its focused async question; null when none was

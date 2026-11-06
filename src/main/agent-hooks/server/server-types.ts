@@ -8,7 +8,7 @@ import type { AgentStatusState } from '../../../shared/agent-status/contracts/ag
 import type { AgentStatusObservation } from '../../../shared/agent-status/contracts/agent-status-observation'
 import type { AgentKind } from '../../../shared/telemetry/schemas/telemetry-property-schemas'
 import type { LegacyPaneKeyAliasEntry } from '../../../shared/orca-profiles/persisted-state-types'
-import type { CodexRemoteRosterAuthority } from '../../../shared/agent-hook-listener/providers/codex/codex-state'
+import type { CodexRemoteRosterAuthority } from '../../../shared/agent-hook-listener/providers/codex/codex-remote-state-reconcile'
 import type { AgentHookSource } from '../../../shared/agent-hook-listener/transport/agent-hook-relay'
 
 export type HookServerStartOptions = {

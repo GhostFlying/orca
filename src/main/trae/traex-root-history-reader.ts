@@ -1,4 +1,4 @@
-import { realpathSync } from 'node:fs'
+import { realpath } from 'node:fs/promises'
 import { basename, dirname, isAbsolute } from 'node:path'
 import { resolveCliCommand } from '../codex-cli/command'
 import { spawnCodexAppServerConnection } from '../codex/app-server/codex-app-server-connection'
@@ -16,7 +16,7 @@ export type TraexRootHistoryQuery = {
 type HistoryConnection = Pick<CodexAppServerConnection, 'request' | 'close' | 'closed'>
 type HistoryConnect = (home: string) => Promise<HistoryConnection>
 
-export function traexHistoryHome(path: string): string | undefined {
+export async function traexHistoryHome(path: string): Promise<string | undefined> {
   if (!isAbsolute(path) || !path.endsWith('.jsonl')) {
     return undefined
   }
@@ -31,7 +31,7 @@ export function traexHistoryHome(path: string): string | undefined {
     return undefined
   }
   try {
-    return realpathSync(dirname(parent))
+    return await realpath(dirname(parent))
   } catch {
     return undefined
   }
@@ -61,7 +61,7 @@ export class TraexRootHistoryReader {
   constructor(private readonly connect: HistoryConnect = connectHistory) {}
 
   async read(query: TraexRootHistoryQuery): Promise<RootTurnObservation | undefined> {
-    const home = traexHistoryHome(query.transcriptPath)
+    const home = await traexHistoryHome(query.transcriptPath)
     if (!home || this.stopped || !query.turnId) {
       return undefined
     }

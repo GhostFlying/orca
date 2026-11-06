@@ -1,9 +1,11 @@
-import { existsSync } from 'node:fs'
 import type { SFTPWrapper } from 'ssh2'
 import type { AgentHookInstallStatus } from '../../shared/agent-hook-listener/configuration/agent-hook-types'
 import { createManagedCommandMatcher } from '../agent-hooks/installation/commands/managed-hook-command-matching'
 import { wrapPosixHookCommand } from '../agent-hooks/installation/commands/posix-hook-command'
-import { readHooksJson } from '../agent-hooks/installation/configuration/hooks-json-read'
+import {
+  readHooksJson,
+  readHooksJsonWithRaw
+} from '../agent-hooks/installation/configuration/hooks-json-read'
 import { writeHooksJson } from '../agent-hooks/installation/configuration/hooks-json-write'
 import {
   readHooksJsonRemote,
@@ -185,15 +187,15 @@ export class TraeHookService {
     const configPath = getTraeHooksJsonPath(paths.traeCliHomeDir)
     const tomlPath = getTraeConfigTomlPath(paths.traeHomeDir)
     try {
-      const configExists = existsSync(configPath)
-      const config = readHooksJson(configPath)
+      const snapshot = readHooksJsonWithRaw(configPath)
+      const config = snapshot.config
       if (!config) {
         return status('error', configPath, false, 'Could not parse Trae hooks.json')
       }
       const rawToml = readRawTomlConfig(tomlPath)
       const existingToml = rawToml === null ? '' : stripBom(rawToml)
       const removed = removeTraeManagedHooksConfig({ config, configPath, toml: existingToml })
-      if (configExists) {
+      if (snapshot.raw !== null) {
         writeHooksJson(configPath, removed.config)
       }
       if (removed.toml !== existingToml) {

@@ -30,10 +30,11 @@ import {
 } from '../../worktree/workspace-list/workspace-view-settings'
 import type { HiddenProjects } from '../../../../src/shared/project/catalog/hidden-projects'
 import { TEND_WORKSPACE_GROUP_KEY } from '../../../../src/shared/tend-workspace-comment'
-import { mobileTendSectionTitle } from '../../worktree/workspace-list/tend-workspace-sections'
 
 export type HostFeedListSources = {
   rows: readonly HostSectionRow[]
+  /** Translated in the component: a module-state read here would go stale under React Compiler. */
+  tendTitle: string
   /** The phone's own highlight; null while unread or never opened, when nothing is lit. */
   lastVisited: LastVisitedWorktreeOnHost | null
   liveRows: readonly Worktree[]
@@ -43,9 +44,9 @@ export type HostFeedListSources = {
 }
 
 // Clients name Pinned/All/PR lanes themselves; the builder names data headers.
-function headerTitle(row: GroupHeaderRow): string {
+function headerTitle(row: GroupHeaderRow, tendTitle: string): string {
   if (row.key === TEND_WORKSPACE_GROUP_KEY) {
-    return mobileTendSectionTitle()
+    return tendTitle
   }
   switch (row.icon.kind) {
     case 'pinned':
@@ -173,7 +174,7 @@ export function buildHostFeedSections(sources: HostFeedListSources): Section[] {
         }
         push({
           ...hostSectionKeys(row.collapseKey ?? row.key, sectionHostId),
-          title: headerTitle(row),
+          title: headerTitle(row, sources.tendTitle),
           count: row.count,
           ...(row.icon.kind === 'pinned' ? { icon: 'pin' as const } : {}),
           ...(row.repo ? { repo: row.repo } : {}),
