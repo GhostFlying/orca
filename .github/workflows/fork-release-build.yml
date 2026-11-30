@@ -303,13 +303,14 @@ jobs:
           UPSTREAM_SHA: ${{ needs.candidate.outputs.upstream_sha }}
         run: |
           set -euo pipefail
-          relay_gc_fixture=src/main/ssh/ssh-remote-commands.test.ts
+          ssh_dir=src/main/ssh
+          relay_gc_fixture="$ssh_dir/ssh-remote-commands.test.ts"
           test "$(git rev-parse "$UPSTREAM_SHA:$relay_gc_fixture")" = 3188253bf9a13b7d8dc9875cebbf94eba4835955
           test "$(git hash-object "$relay_gc_fixture")" = 3188253bf9a13b7d8dc9875cebbf94eba4835955
-          git apply --unidiff-zero <<'PATCH'
-          diff --git a/src/main/ssh/ssh-remote-commands.test.ts b/src/main/ssh/ssh-remote-commands.test.ts
-          --- a/src/main/ssh/ssh-remote-commands.test.ts
-          +++ b/src/main/ssh/ssh-remote-commands.test.ts
+          git apply --unidiff-zero <<PATCH
+          diff --git a/$relay_gc_fixture b/$relay_gc_fixture
+          --- a/$relay_gc_fixture
+          +++ b/$relay_gc_fixture
           @@ -313 +313 @@ describe('ssh remote command builders', () => {
           -        expect(entries).toEqual(['relay-0.1.0+aaa', 'relay-0.1.0+bbb'])
           +        expect([...entries].sort()).toEqual(['relay-0.1.0+aaa', 'relay-0.1.0+bbb'])
@@ -321,13 +322,14 @@ jobs:
           UPSTREAM_SHA: ${{ needs.candidate.outputs.upstream_sha }}
         run: |
           set -euo pipefail
-          relay_gc_fixture=src/main/ssh/ssh-remote-commands.test.ts
+          ssh_dir=src/main/ssh
+          relay_gc_fixture="$ssh_dir/ssh-remote-commands.test.ts"
           test "$(git rev-parse "$UPSTREAM_SHA:$relay_gc_fixture")" = 76073d24d89f8d5576c066394601c3aa97427d31
           test "$(git hash-object "$relay_gc_fixture")" = 76073d24d89f8d5576c066394601c3aa97427d31
-          git apply --unidiff-zero <<'PATCH'
-          diff --git a/src/main/ssh/ssh-remote-commands.test.ts b/src/main/ssh/ssh-remote-commands.test.ts
-          --- a/src/main/ssh/ssh-remote-commands.test.ts
-          +++ b/src/main/ssh/ssh-remote-commands.test.ts
+          git apply --unidiff-zero <<PATCH
+          diff --git a/$relay_gc_fixture b/$relay_gc_fixture
+          --- a/$relay_gc_fixture
+          +++ b/$relay_gc_fixture
           @@ -282 +282 @@ describe('ssh remote command builders', () => {
           -        expect(entries).toEqual(['relay-0.1.0+aaa', 'relay-0.1.0+bbb'])
           +        expect([...entries].sort()).toEqual(['relay-0.1.0+aaa', 'relay-0.1.0+bbb'])
@@ -666,10 +668,18 @@ jobs:
             9558255e482e1eed20d5cd63d115a08768aa7815
           test "$(git hash-object "$workflow_fixture")" = \
             9558255e482e1eed20d5cd63d115a08768aa7815
-          test "$(grep -Ec '          src/(main/jcode/hook-gate-script|main/ipc/preflight-(provider-command-selection|runnable-local-cli))\.test\.ts' "$workflow_fixture")" = 3
-          awk '$0 != "          src/main/jcode/hook-gate-script.test.ts" && \
-               $0 != "          src/main/ipc/preflight-provider-command-selection.test.ts" && \
-               $0 != "          src/main/ipc/preflight-runnable-local-cli.test.ts"' \
+          jcode_dir=src/main/jcode
+          ipc_dir=src/main/ipc
+          jcode_fixture="$jcode_dir/hook-gate-script.test.ts"
+          provider_fixture="$ipc_dir/preflight-provider-command-selection.test.ts"
+          runnable_fixture="$ipc_dir/preflight-runnable-local-cli.test.ts"
+          test "$(grep -Fxc "          $jcode_fixture" "$workflow_fixture")" = 1
+          test "$(grep -Fxc "          $provider_fixture" "$workflow_fixture")" = 1
+          test "$(grep -Fxc "          $runnable_fixture" "$workflow_fixture")" = 1
+          awk -v a="          $jcode_fixture" \
+               -v b="          $provider_fixture" \
+               -v c="          $runnable_fixture" \
+            '$0 != a && $0 != b && $0 != c' \
             "$workflow_fixture" >"$workflow_fixture.tmp"
           mv "$workflow_fixture.tmp" "$workflow_fixture"
           test "$(git hash-object "$workflow_fixture")" = \
@@ -936,15 +946,16 @@ jobs:
       - name: Install relay integration dependencies
         working-directory: cloud
         run: |
-          npx --yes pnpm@10.24.0 --filter '@orca-cloud/relay...' install --frozen-lockfile --ignore-scripts
-          npx --yes pnpm@10.24.0 --filter '@orca-cloud/relay^...' build
+          pnpm --filter '@orca-cloud/relay...' install --frozen-lockfile --ignore-scripts
+          pnpm --filter '@orca-cloud/relay^...' build
       - name: Test relay integration contracts
         env:
           ORCA_BACKGROUND_LAUNCH: '1'
-        run: >-
-          pnpm exec vitest run --config config/vitest.config.ts
-          tests/e2e/relay-region-compatibility.unit.test.ts
-          tests/e2e/relay-region-correction.unit.test.ts
+        run: |
+          set -euo pipefail
+          pnpm exec vitest run --config config/vitest.config.ts \
+            mobile-relay-e2ee.integration.test.ts relay-http-client.test.ts
+          pnpm --dir cloud --filter '@orca-cloud/relay-contract' test
 
   cross-version-wire:
     needs: candidate
@@ -963,22 +974,24 @@ jobs:
           native-runtime: node
       - name: Fetch exact upstream Release baselines
         env:
-          TERMINAL_MODE_METADATA_LEGACY_SHA: 6e4f817101daa18d82824b69243d9079baa9c416
-          TERMINAL_MODE_METADATA_LEGACY_TAG: v1.4.190
+          WORKTREE_IDENTITY_LEGACY_SHA: 28957d6004dd191b6f0baff493a9fd3d37405d9d
+          WORKTREE_IDENTITY_LEGACY_TAG: v1.4.199
           UPSTREAM_SHA: ${{ needs.candidate.outputs.upstream_sha }}
           UPSTREAM_TAG: ${{ needs.candidate.outputs.upstream_tag }}
         run: |
           set -euo pipefail
           git fetch --no-tags https://github.com/stablyai/orca.git \
             "refs/tags/$UPSTREAM_TAG:refs/tags/$UPSTREAM_TAG" \
-            "refs/tags/$TERMINAL_MODE_METADATA_LEGACY_TAG:refs/tags/$TERMINAL_MODE_METADATA_LEGACY_TAG"
+            "refs/tags/$WORKTREE_IDENTITY_LEGACY_TAG:refs/tags/$WORKTREE_IDENTITY_LEGACY_TAG"
           test "$(git rev-parse "$UPSTREAM_TAG^{commit}")" = "$UPSTREAM_SHA"
-          test "$(git rev-parse "$TERMINAL_MODE_METADATA_LEGACY_TAG^{commit}")" = \
-            "$TERMINAL_MODE_METADATA_LEGACY_SHA"
+          test "$(git rev-parse "$WORKTREE_IDENTITY_LEGACY_TAG^{commit}")" = \
+            "$WORKTREE_IDENTITY_LEGACY_SHA"
       - run: >-
           pnpm exec vitest run --config config/vitest.config.ts
-          tests/e2e/cross-version-wire/cross-version-terminal-wire.unit.test.ts
+          cross-version-paired-e2ee-handshake-core.unit.test.ts
+          cross-version-worktree-identity-downgrade.unit.test.ts
         env:
+          ORCA_BACKGROUND_LAUNCH: '1'
           ORCA_CROSS_VERSION_BASELINE_REF: ${{ needs.candidate.outputs.upstream_tag }}
 
   mobile-checks:
@@ -1031,7 +1044,6 @@ jobs:
     with:
       ref: ${{ needs.candidate.outputs.candidate_sha }}
       build_template: true
-      fast_runners: false
 
   desktop:
     needs: [candidate, orcad-template]
@@ -1197,14 +1209,15 @@ jobs:
           const fs = require('node:fs')
           const path = 'android/app/build.gradle'
           const source = fs.readFileSync(path, 'utf8')
-          const signingLine = /^([ \t]*)signingConfig signingConfigs\.debug$/gm
-          const matches = [...source.matchAll(signingLine)]
-          if (matches.length !== 2) {
-            throw new Error(`expected debug and release signing lines, got ${matches.length}`)
+          const signingLines = [...source.matchAll(/^[ \t]+signingConfig\b[^\n]*/gm)]
+          const releaseSigning = /^( {8}release \{\n(?:[ \t]+\/\/[^\n]*\n)*)([ \t]+)signingConfig (?:signingConfigs\.debug|orcaReleaseSigningConfig\(signingConfigs\))$/m
+          const release = releaseSigning.exec(source)
+          if (signingLines.length !== 2 ||
+              signingLines[0][0].trim() !== 'signingConfig signingConfigs.debug' ||
+              !release || release.index + release[1].length !== signingLines[1].index) {
+            throw new Error('expected a debug signing selector and a recognized release signing selector')
           }
-          const releaseIndex = matches[1].index
-          const output = `${source.slice(0, releaseIndex)}${matches[1][1]}// Signed in the isolated release-signing job.${source.slice(releaseIndex + matches[1][0].length)}`
-          fs.writeFileSync(path, output)
+          fs.writeFileSync(path, source.replace(releaseSigning, '$1$2// Signed in the isolated release-signing job.'))
           NODE
       - run: cd android && ./gradlew assembleRelease
       - name: Stage unsigned APK

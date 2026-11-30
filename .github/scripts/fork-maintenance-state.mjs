@@ -17,6 +17,7 @@ const MAINTENANCE_PATHS = [
   '.github/scripts/fork-maintenance-state.test.mjs',
   '.github/scripts/fork-localization-coverage.mjs',
   '.github/scripts/fork-localization-coverage.test.mjs',
+  '.github/scripts/fork-orcad-template-test-fixture.mjs',
   '.github/scripts/fork-release-build-macos.test.mjs',
   '.github/scripts/fork-orcad-template-workflow.mjs',
   '.github/scripts/fork-orcad-template-workflow.test.mjs',
@@ -261,9 +262,9 @@ export function inspectForkCandidate({ candidateRef, cwd = process.cwd() }) {
     git(['rev-parse', `${candidateRef}^{commit}`], cwd),
     'candidateSha'
   )
-  const firstParentCommits = lines(git(['rev-list', '--first-parent', candidateSha], cwd))
-  const anchorSha = firstParentCommits.find((commitSha) =>
-    commitHasTrailer(commitSha, GENERATED_ANCHOR_TRAILER, cwd)
+  const anchorSha = git(
+    ['rev-list', '--first-parent', '-n', '1', `--grep=^${GENERATED_ANCHOR_TRAILER}$`, candidateSha],
+    cwd
   )
   if (!anchorSha) {
     throw new Error('candidate has no generated upstream anchor')

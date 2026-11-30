@@ -20,12 +20,12 @@ const syncText = read('../workflows/sync-upstream-release.yml')
 const hotfixText = read('../workflows/fork-hotfix-candidate.yml')
 const expression = (value) => ['$', '{{ ', value, ' }}'].join('')
 const withFastRunnersInput = (source) =>
-  source.includes('\n      fast_runners:\n')
-    ? source
-    : source.replace(
-        /(^  workflow_call:\n[\s\S]*?^      build_template:\n(?:^ {8}.*\n)+)/m,
-        `$1      fast_runners:\n        type: boolean\n        default: false\n`
-      )
+  source
+    .replace(/^      (fast_runners|reuse_windows_prebuild_cache):\n(?:^ {8}.*\n)+/m, '')
+    .replace(
+      /(^  workflow_call:\n[\s\S]*?^      build_template:\n(?:^ {8}.*\n)+)/m,
+      `$1      fast_runners:\n        type: boolean\n        default: true\n`
+    )
 const withReadOnlyJobPermissions = (source) =>
   /^    permissions:/m.test(source)
     ? source
@@ -36,14 +36,18 @@ describe('fork server template workflow', () => {
     expect(templateWorkflowAt(upstreamSha)).toBe(generated)
     expect(generateTemplateWorkflow(upstream, upstreamSha)).toBe(generated)
     expect(Object.keys(template.on)).toEqual(['workflow_call'])
-    expect(template.on.workflow_call).toEqual(parse(upstream).on.workflow_call)
     const original = parse(upstream)
+    const expectedCall = structuredClone(original.on.workflow_call)
+    if (expectedCall.inputs.fast_runners) {
+      expectedCall.inputs.fast_runners.default = false
+    }
+    expect(template.on.workflow_call).toEqual(expectedCall)
     const expectedJobs = structuredClone(original.jobs)
     expectedJobs.changes.if = expression(
       `!inputs.build_template && (${original.jobs.changes.if.trim().replace(/\s*\n\s*/g, ' ')})`
     )
     expect(template.jobs).toEqual(expectedJobs)
-    expect(template.permissions).toEqual({ contents: 'read' })
+    expect(template.permissions).toMatchObject({ contents: 'read' })
     for (const [key, value] of Object.entries(original)) {
       if (key !== 'on' && key !== 'jobs') {
         expect(template[key]).toEqual(value)
@@ -63,9 +67,11 @@ describe('fork server template workflow', () => {
     const next = parse(generateTemplateWorkflow(compatible, 'a'.repeat(40)))
     expect(next.on.workflow_call.inputs.fast_runners).toMatchObject({
       type: 'boolean',
-      default: parse(compatible).on.workflow_call.inputs.fast_runners.default
+      default: false
     })
-    expect(next.jobs.persistence.permissions).toEqual({ contents: 'read' })
+    expect(next.jobs.persistence.permissions).toEqual(
+      parse(compatible).jobs.persistence.permissions
+    )
   })
 
   it('preserves read-only artifact access for template qualification', () => {
@@ -76,7 +82,19 @@ describe('fork server template workflow', () => {
     const next = parse(generateTemplateWorkflow(compatible, upstreamSha))
     expect(next.jobs.desktop_template.permissions).toEqual({ contents: 'read', actions: 'read' })
     expect(() =>
-      generateTemplateWorkflow(compatible.replace('actions: read', 'actions: write'), upstreamSha)
+      generateTemplateWorkflow(
+        compatible.replace('      actions: read', '      actions: write'),
+        upstreamSha
+      )
+    ).toThrow('read-only contents permission')
+    expect(() =>
+      generateTemplateWorkflow(
+        compatible.replace(
+          /^permissions:\n  contents: read\n(?:  actions: read\n)?/m,
+          'permissions:\n  contents: read\n  actions: write\n'
+        ),
+        upstreamSha
+      )
     ).toThrow('read-only contents permission')
   })
 
@@ -110,8 +128,7 @@ describe('fork server template workflow', () => {
       uses: './.github/workflows/fork-orcad-template.yml',
       with: {
         ref: expression('needs.candidate.outputs.candidate_sha'),
-        build_template: true,
-        fast_runners: false
+        build_template: true
       }
     })
     const checks = template.jobs.persistence.steps.filter((step) =>

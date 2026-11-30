@@ -6,7 +6,7 @@ export const TEMPLATE_WORKFLOW_PATH = '.github/workflows/fork-orcad-template.yml
 const UPSTREAM_WORKFLOW_PATH = '.github/workflows/node-server-tests.yml'
 
 function hasReadOnlyPermissions(source) {
-  if (!/^permissions:\n  contents: read\n(?=\n)/m.test(source)) {
+  if (!/^permissions:\n  contents: read\n(?:  actions: read\n)?(?=\n)/m.test(source)) {
     return false
   }
   for (const match of source.matchAll(/^    permissions:(.*)$/gm)) {
@@ -31,14 +31,22 @@ export function generateTemplateWorkflow(source, upstreamSha) {
   const inputNames = call
     ? [...call.matchAll(/^      ([a-z_]+):$/gm)].map((match) => match[1]).join(',')
     : ''
+  const fastRunnersInput = /^      fast_runners:\n(?:^ {8}[^\n]*\n)+/m
+  const validInputs = [
+    'ref,build_template',
+    'ref,build_template,fast_runners',
+    'ref,build_template,reuse_windows_prebuild_cache'
+  ]
   if (
     !call ||
-    !['ref,build_template', 'ref,build_template,fast_runners'].includes(inputNames) ||
+    !validInputs.includes(inputNames) ||
     /^    secrets:/m.test(call) ||
     !/^      ref:\n(?:^ {8}.*\n)*?^        type: string$/m.test(call) ||
     !/^      build_template:\n(?:^ {8}.*\n)*?^        type: boolean$/m.test(call) ||
-    (inputNames.includes('fast_runners') &&
-      !/^      fast_runners:\n(?:^ {8}.*\n)*?^        type: boolean$/m.test(call))
+    (inputNames.endsWith('fast_runners') &&
+      !/^        type: boolean$/m.test(fastRunnersInput.exec(call)?.[0] ?? '')) ||
+    (inputNames.endsWith('reuse_windows_prebuild_cache') &&
+      !/^      reuse_windows_prebuild_cache:\n(?:^ {8}.*\n)*?^        type: boolean$/m.test(call))
   ) {
     throw new Error('Upstream template workflow_call interface changed; inspect before adapting')
   }
@@ -55,7 +63,12 @@ export function generateTemplateWorkflow(source, upstreamSha) {
     changes[0],
     `  changes:\n    if: >-\n      \${{ !inputs.build_template && (${condition}) }}\n`
   )
-  const generated = qualified.replace(triggers[0], `on:\n${call}\n`)
+  const hostedCall = call.replace(fastRunnersInput, (input) =>
+    /^        default:/m.test(input)
+      ? input.replace(/^        default:.*$/m, '        default: false')
+      : `${input}        default: false\n`
+  )
+  const generated = qualified.replace(triggers[0], `on:\n${hostedCall}\n`)
   return `# Generated from ${upstreamSha}:${UPSTREAM_WORKFLOW_PATH}.
 # Regenerate with .github/scripts/fork-orcad-template-workflow.mjs; do not edit.
 ${generated}`

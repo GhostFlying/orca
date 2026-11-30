@@ -59,6 +59,10 @@ than the Release's tests. Add a per-Release fixture repair only for a mismatch
 that remains after that.
 The test job installs system ripgrep when absent because upstream release-audit
 fixtures execute the dependency-audit shell action, which invokes `rg`.
+The separate relay and cross-version jobs run the current upstream relay
+contracts, paired handshake across the selected Release, and worktree identity
+rollback against the pinned `v1.4.199` Release. Do not silently accept missing
+test files when upstream changes the suite.
 
 ## Invariants
 
@@ -161,11 +165,11 @@ even for maintenance-only pushes. The upstream sync regenerates it from
 copy. The maintenance gate checks reproducibility against the exact upstream SHA;
 an unsupported input interface or change-detection shape fails closed.
 
-Qualification jobs may request `contents: read` and `actions: read` for artifact
-inspection. The template caller grants both read scopes; the generator rejects
-write permissions and other job permission shapes.
-The caller sets `fast_runners: false` so qualification uses GitHub hosted
-runners even when the upstream workflow defaults to its own Blacksmith pool.
+The workflow and qualification jobs may request `contents: read` and `actions: read`
+for artifact inspection. The template caller grants both read scopes; the generator
+rejects write permissions and unknown call inputs. On Releases with `fast_runners`,
+the generated workflow defaults it to `false` so the fork uses GitHub-hosted runners.
+On Releases with `reuse_windows_prebuild_cache`, the fork leaves that opt-in unset.
 
 For a same-version maintenance repair (including the v1.4.229 template omission),
 capture fresh production/protected refs and verify the already adopted published
@@ -272,11 +276,12 @@ Only these workflows are enabled in the fork:
 - `fork-orcad-template.yml` (call-only)
 - `pr.yml`
 - `mobile.yml`
+- `unit-tests.yml` (reusable PR unit tests)
 
 The upstream `e2e.yml` definition remains in maintenance refs for source
 parity, but is disabled at the repository level along with all other workflows.
 This prevents its scheduled runs and notifications on the fork. The safe anchor
-takes the standard PR, Mobile Checks, and E2E workflow definitions from the
+takes PR, Mobile Checks, reusable unit tests, and E2E definitions from the
 selected upstream Release and the three maintenance workflows from the current
 production fork. The call-only template workflow is regenerated from that
 Release; it is not frozen to a prior Release's platform matrix.
@@ -327,7 +332,8 @@ new worktree unless the user requests one. From the selected upstream Release
 commit, reproduce `Create safe release anchor` from
 `sync-upstream-release.yml`:
 
-1. Remove upstream workflows except `pr.yml`, `mobile.yml`, and `e2e.yml`.
+1. Remove upstream workflows except `pr.yml`, `mobile.yml`, `e2e.yml`, and
+   `unit-tests.yml`.
 2. Restore every maintenance path from the current production `fork`. This
    includes this runbook, maintenance scripts/workflows, the fork Electron
    builder config, and the unsigned iOS script. Preserve only the marked Fork

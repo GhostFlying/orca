@@ -227,18 +227,18 @@ describe('fork release maintenance workflows', () => {
     )
     expect(fetchBaseline.env.UPSTREAM_SHA).toBe(expression('needs.candidate.outputs.upstream_sha'))
     expect(fetchBaseline.env.UPSTREAM_TAG).toBe(expression('needs.candidate.outputs.upstream_tag'))
-    expect(fetchBaseline.env.TERMINAL_MODE_METADATA_LEGACY_TAG).toBe('v1.4.190')
-    expect(fetchBaseline.env.TERMINAL_MODE_METADATA_LEGACY_SHA).toBe(
-      '6e4f817101daa18d82824b69243d9079baa9c416'
+    expect(fetchBaseline.env.WORKTREE_IDENTITY_LEGACY_TAG).toBe('v1.4.199')
+    expect(fetchBaseline.env.WORKTREE_IDENTITY_LEGACY_SHA).toBe(
+      '28957d6004dd191b6f0baff493a9fd3d37405d9d'
     )
     expect(fetchBaseline.run).toContain('refs/tags/$UPSTREAM_TAG:refs/tags/$UPSTREAM_TAG')
     expect(fetchBaseline.run).toContain(
-      'refs/tags/$TERMINAL_MODE_METADATA_LEGACY_TAG:refs/tags/$TERMINAL_MODE_METADATA_LEGACY_TAG'
+      'refs/tags/$WORKTREE_IDENTITY_LEGACY_TAG:refs/tags/$WORKTREE_IDENTITY_LEGACY_TAG'
     )
     expect(fetchBaseline.run).toContain('$UPSTREAM_TAG^{commit}')
-    expect(fetchBaseline.run).toContain('$TERMINAL_MODE_METADATA_LEGACY_TAG^{commit}')
+    expect(fetchBaseline.run).toContain('$WORKTREE_IDENTITY_LEGACY_TAG^{commit}')
     const testStep = crossVersion.steps.find((step) =>
-      step.run?.includes('cross-version-terminal-wire.unit.test.ts')
+      step.run?.includes('cross-version-paired-e2ee-handshake-core.unit.test.ts')
     )
     expect(testStep.env.ORCA_CROSS_VERSION_BASELINE_REF).toBe(
       expression('needs.candidate.outputs.upstream_tag')
@@ -290,11 +290,11 @@ describe('fork release maintenance workflows', () => {
     expect(relayJob.permissions).toEqual({ contents: 'read' })
     expect(relayDependencies['working-directory']).toBe('cloud')
     expect(relayDependencies.run).toContain(
-      "pnpm@10.24.0 --filter '@orca-cloud/relay...' install --frozen-lockfile --ignore-scripts"
+      "pnpm --filter '@orca-cloud/relay...' install --frozen-lockfile --ignore-scripts"
     )
-    expect(relayDependencies.run).toContain("pnpm@10.24.0 --filter '@orca-cloud/relay^...' build")
-    expect(relayTest.run).toContain('tests/e2e/relay-region-compatibility.unit.test.ts')
-    expect(relayTest.run).toContain('tests/e2e/relay-region-correction.unit.test.ts')
+    expect(relayDependencies.run).toContain("pnpm --filter '@orca-cloud/relay^...' build")
+    expect(relayTest.run).toContain('mobile-relay-e2ee.integration.test.ts')
+    expect(relayTest.run).toContain('relay-http-client.test.ts')
     expect(relayTest.env.ORCA_BACKGROUND_LAUNCH).toBe('1')
     expect(restore.env.UPSTREAM_SHA).toBe(expression('needs.candidate.outputs.upstream_sha'))
     expect(restore.run).toContain('git rm -r --ignore-unmatch -- .github/workflows')
@@ -402,13 +402,13 @@ describe('fork release maintenance workflows', () => {
     )
     expect(releaseCutFixtureRepair.run).toContain('9558255e482e1eed20d5cd63d115a08768aa7815')
     expect(releaseCutFixtureRepair.run).toContain('c7e58af93e34d0bb683be28fc3f1fa2dec21fcf3')
-    expect(releaseCutFixtureRepair.run).toContain('src/main/jcode/hook-gate-script.test.ts')
-    expect(releaseCutFixtureRepair.run).toContain(
-      'src/main/ipc/preflight-provider-command-selection.test.ts'
-    )
-    expect(releaseCutFixtureRepair.run).toContain(
-      'src/main/ipc/preflight-runnable-local-cli.test.ts'
-    )
+    for (const fixture of [
+      'jcode_fixture="$jcode_dir/hook-gate-script.test.ts"',
+      'provider_fixture="$ipc_dir/preflight-provider-command-selection.test.ts"',
+      'runnable_fixture="$ipc_dir/preflight-runnable-local-cli.test.ts"'
+    ]) {
+      expect(releaseCutFixtureRepair.run).toContain(fixture)
+    }
     expect(mobileFixtureRepair.if).toBe(
       "needs.candidate.outputs.upstream_sha == '75ea50273328d9bd5465170d10a098711d61b5a4'"
     )
